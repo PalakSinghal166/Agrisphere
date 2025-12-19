@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agriculture Market Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #ffffff;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #2c5f2d 0%, #97cc04 100%);
+      color: white;
+      padding: 20px 40px;
+      text-align: center;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .login_btn {
+      background: white;
+      color: #2c5f2d;
+      border: none;
+      padding: 10px 25px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .login_btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .navbar {
+      background: #2c5f2d;
+      padding: 15px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .nav_item {
+      display: flex;
+      gap: 30px;
+    }
+
+    .nav_item a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.3s ease;
+    }
+
+    .nav_item a:hover {
+      color: #97cc04;
+    }
+
+    .search input {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 20px;
+      width: 250px;
+      outline: none;
+    }
+
+    .main_container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      padding: 30px 40px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .price_chart, .weather_section {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    .price_chart h2, .weather_section h2 {
+      color: #2c5f2d;
+      margin-bottom: 20px;
+      font-size: 24px;
+    }
+
+    .price_table {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .price_row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      transition: transform 0.3s ease;
+    }
+
+    .price_row:hover {
+      transform: translateX(5px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .crop_info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .crop_info img {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .crop_info span {
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .crop_price {
+      font-size: 20px;
+      font-weight: 700;
+      color: #2c5f2d;
+    }
+
+    .weather_section {
+      display: flex;
+      flex-direction: column;
+      min-height: 300px;
+    }
+
+    .weather_info {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .weather_item {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .weather_label {
+      font-weight: 600;
+      color: #555;
+    }
+
+    .weather_value {
+      font-weight: 700;
+      color: #2c5f2d;
+    }
+
+    .fertilizer_section {
+      padding: 40px;
+      background: rgba(255, 255, 255, 0.95);
+      margin: 30px 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    .fertilizer_section h2 {
+      color: #2c5f2d;
+      margin-bottom: 25px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .fertilizer_container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+    }
+
+    .fertilizer_card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease;
+    }
+
+    .fertilizer_card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+
+    .fertilizer_card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+
+    .fertilizer_card h3 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 20px;
+    }
+
+    .fertilizer_card .price {
+      color: #2c5f2d;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 15px;
+    }
+
+    .fertilizer_card button {
+      background: linear-gradient(135deg, #2c5f2d 0%, #97cc04 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .fertilizer_card button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    #map {
+      height: 500px;
+      margin: 30px 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    .footer {
+      background: #2c5f2d;
+      color: white;
+      padding: 40px;
+      margin-top: 50px;
+    }
+
+    .footer_content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 30px;
+    }
+
+    .footer_section h3 {
+      color: #97cc04;
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    .footer_section ul {
+      list-style: none;
+    }
+
+    .footer_section ul li {
+      margin-bottom: 10px;
+    }
+
+    .footer_section a {
+      color: white;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .footer_section a:hover {
+      color: #97cc04;
+    }
+
+    .footer_bottom {
+      text-align: center;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+
+    @media (max-width: 768px) {
+      .main_container {
+        grid-template-columns: 1fr;
+      }
+      
+      .fertilizer_container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <h1>🌾 AgriSphere</h1>
+    <button class="login_btn" onclick="handleLogin()">Login</button>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav_item">
+      <a href="#home">Home</a>
+      <a href="#about">About Us</a>
+      <a href="#prices">Prices</a>
+      <a href="#weather">Weather</a>
+      <a href="#market">Market</a>
+    </div>
+    <div class="search">
+      <input type="text" placeholder="Search crops, fertilizers...">
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="main_container">
+    <!-- Crop Prices -->
+    <section class="price_chart" id="prices">
+      <h2>📊 Crop Market Prices</h2>
+      <div class="price_table">
+        <div class="price_row">
+          <div class="crop_info">
+            <img src="https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400" alt="Wheat">
+            <span>Wheat</span>
+          </div>
+          <div class="crop_price">₹2,150 / quintal</div>
+        </div>
+        <div class="price_row">
+          <div class="crop_info">
+            <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400" alt="Rice">
+            <span>Rice</span>
+          </div>
+          <div class="crop_price">₹2,800 / quintal</div>
+        </div>
+        <div class="price_row">
+          <div class="crop_info">
+            <img src="https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2?w=400" alt="Sugarcane">
+            <span>Sugarcane</span>
+          </div>
+          <div class="crop_price">₹310 / quintal</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Weather Section -->
+    <section class="weather_section" id="weather">
+      <h2>🌤️ Live Weather Updates</h2>
+      <div id="weather_content" class="loading">Fetching live weather...</div>
+    </section>
+  </div>
+
+  <!-- Fertilizer Section -->
+  <div class="fertilizer_section" id="market">
+    <h2>🌱 Fertilizers</h2>
+    <div class="fertilizer_container">
+      <div class="fertilizer_card">
+        <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400" alt="Urea">
+        <h3>Urea</h3>
+        <p class="price">₹285.00</p>
+        <button>Buy Now</button>
+      </div>
+      <div class="fertilizer_card">
+        <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=400" alt="DAP">
+        <h3>DAP</h3>
+        <p class="price">₹1,350.00</p>
+        <button>Buy Now</button>
+      </div>
+      <div class="fertilizer_card">
+        <img src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?w=400" alt="Potash">
+        <h3>Potash</h3>
+        <p class="price">₹1,200.00</p>
+        <button>Buy Now</button>
+      </div>
+      <div class="fertilizer_card">
+        <img src="https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?w=400" alt="Nitrogen">
+        <h3>Nitrogen</h3>
+        <p class="price">₹950.00</p>
+        <button>Buy Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map Section -->
+  <div id="map"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer_content">
+      <div class="footer_section">
+        <h3>About Us</h3>
+        <p>Agriculture Market Portal is your one-stop solution for real-time crop prices, weather updates, and agricultural market information.</p>
+      </div>
+      <div class="footer_section">
+        <h3>Quick Links</h3>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#prices">Market Prices</a></li>
+          <li><a href="#weather">Weather Updates</a></li>
+          <li><a href="#market">Fertilizer Market</a></li>
+        </ul>
+      </div>
+      <div class="footer_section">
+        <h3>Resources</h3>
+        <ul>
+          <li><a href="#faq">FAQs</a></li>
+          <li><a href="#guide">Farming Guide</a></li>
+          <li><a href="#news">Agriculture News</a></li>
+          <li><a href="#support">Support</a></li>
+        </ul>
+      </div>
+      <div class="footer_section">
+        <h3>Contact Us</h3>
+        <ul>
+          <li>📧 info@agrimarket.com</li>
+          <li>📞 +91 9818157147</li>
+          <li>📍 New Delhi, India</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer_bottom">
+      <p>&copy; 2025 Agriculture Market Portal. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    // Initialize Map
+    const map = L.map('map').setView([28.6139, 77.2090], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Add markers for major agricultural regions
+    const locations = [
+      { name: 'Punjab - Wheat Belt', lat: 30.7333, lng: 76.7794 },
+      { name: 'West Bengal - Rice', lat: 22.5726, lng: 88.3639 },
+      { name: 'Uttar Pradesh - Sugarcane', lat: 26.8467, lng: 80.9462 },
+      { name: 'Maharashtra - Cotton', lat: 19.7515, lng: 75.7139 }
+    ];
+
+    locations.forEach(loc => {
+      L.marker([loc.lat, loc.lng])
+        .addTo(map)
+        .bindPopup(`<b>${loc.name}</b>`);
+    });
+
+    // Fetch Weather Data
+    async function fetchWeather() {
+      const weatherDiv = document.getElementById('weather_content');
+      
+      try {
+        const position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject);
+        });
+        
+        const { latitude, longitude } = position.coords;
+        
+        const response = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&timezone=auto`
+        );
+        
+        const data = await response.json();
+        const current = data.current;
+        
+        weatherDiv.innerHTML = `
+          <div class="weather_info">
+            <div class="weather_item">
+              <span class="weather_label">🌡️ Temperature</span>
+              <span class="weather_value">${current.temperature_2m}°C</span>
+            </div>
+            <div class="weather_item">
+              <span class="weather_label">💧 Humidity</span>
+              <span class="weather_value">${current.relative_humidity_2m}%</span>
+            </div>
+            <div class="weather_item">
+              <span class="weather_label">🌧️ Precipitation</span>
+              <span class="weather_value">${current.precipitation} mm</span>
+            </div>
+            <div class="weather_item">
+              <span class="weather_label">💨 Wind Speed</span>
+              <span class="weather_value">${current.wind_speed_10m} km/h</span>
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        weatherDiv.innerHTML = `
+          <div class="weather_info">
+            <div class="weather_item">
+              <span class="weather_label">🌡️ Temperature</
+span>
+              <span class="weather_value">N/A</span>
+            </div>
+            <div class="weather_item">
+              <span class="weather_label">💧 Humidity</span>
+              <span class="weather_value">N/A</span>
+            </div>
+            <div class="weather_item">
+              <span class="weather_label">🌧️ Precipitation</span>
+              <span class="weather_value">N/A</span>
+            </div>
+            <div class="weather_item">
+              <span class="weather_label">💨 Wind Speed</span>
+              <span class="weather_value">N/A</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    fetchWeather();
+
+    // Handle Login Button
+    function handleLogin() {
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html> 
